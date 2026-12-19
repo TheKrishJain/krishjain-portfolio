@@ -3,7 +3,10 @@ import Lenis from 'lenis'
 import { gsap, ScrollTrigger, reduced } from './motion'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
-import { Story, Work, Stage, Experience, Certificates, Contact } from './components/Sections'
+import { Story, Work, Stage, Experience, Contact } from './components/Sections'
+import { Board, Quotes } from './components/Board'
+import Intro from './components/Intro'
+import Cursor from './components/Cursor'
 
 export default function App() {
   useEffect(() => {
@@ -35,6 +38,8 @@ export default function App() {
 
   return (
     <>
+      <Intro />
+      <Cursor />
       <a className="skip" href="#about">Skip to content</a>
       <Nav />
       <Hero />
@@ -43,7 +48,8 @@ export default function App() {
         <Work />
         <Stage />
         <Experience />
-        <Certificates />
+        <Quotes />
+        <Board />
         <Contact />
       </main>
       <footer className="footer">

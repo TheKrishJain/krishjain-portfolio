@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap, ScrollTrigger, reduced } from '../motion'
-import { story, stats, sonakshi, work, stage, experience, education, certificates, contact } from '../content'
+import { story, stats, sonakshi, work, stage, experience, education, contact } from '../content'
 
 /* ---------------- Story: words light up as you scroll ---------------- */
 export function Story() {
@@ -193,38 +193,6 @@ export function Experience() {
           <caption style={{ position: 'absolute', left: '-9999px' }}>Education and certifications</caption>
           <tbody>{education.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
         </table>
-      </div>
-    </section>
-  )
-}
-
-/* ---------------- Certificates ---------------- */
-export function Certificates() {
-  const dlg = useRef(null)
-  const [open, setOpen] = useState(null)
-  return (
-    <section className="section" id="certificates" aria-labelledby="certs-h">
-      <div className="wrap">
-        <h2 className="section-title" id="certs-h">Receipts</h2>
-        <ul className="certs">
-          {certificates.map((c) => (
-            <li key={c.slug}>
-              <button className={`cert${c.tall ? ' tall' : ''}`} onClick={() => { setOpen(c); dlg.current.showModal() }} aria-label={`Open ${c.title}: ${c.note}`}>
-                <span className="paper"><img src={`/media/certs/${c.slug}-480.webp`} alt="" loading="lazy" /></span>
-                <span className="t">{c.title}</span>
-                <span className="n">{c.note}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <dialog className="viewer" ref={dlg} onClick={(e) => e.target === dlg.current && dlg.current.close()} onClose={() => setOpen(null)}>
-          {open && (
-            <>
-              <img src={`/media/certs/${open.slug}-1600.webp`} alt={`${open.title}: ${open.note}`} />
-              <div className="viewer-bar"><span>{open.title}: {open.note}</span><button onClick={() => dlg.current.close()} autoFocus>Close</button></div>
-            </>
-          )}
-        </dialog>
       </div>
     </section>
   )

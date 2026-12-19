@@ -114,3 +114,25 @@ export const certificates = [
   { slug: 'akudo-cert-of-mentor', title: 'Mentor', note: 'Akudo Teen Influencer Programme' },
   { slug: 'akudo-cert', title: 'Teen Influencer Programme', note: 'Akudo' },
 ]
+
+// Verbatim lines from recommendation letters (the full letters are on the board)
+export const quotes = [
+  {
+    text: 'One of the most outstanding students I have mentored.',
+    who: 'Prof. Leena Jadhav',
+    role: 'Assistant Professor, VSIT',
+    slug: 'vsit-lor1',
+  },
+  {
+    text: 'His analytical mindset and calm demeanor allowed him to navigate challenges with maturity and patience.',
+    who: 'Dr. Asif Rampurawala',
+    role: 'Vice Principal and Head of IT and Data Science, VSIT',
+    slug: 'vsit-lor2',
+  },
+  {
+    text: 'Completed all tasks with perfection and also gave us valuable suggestions which helped us grow.',
+    who: 'Sajal Khanna',
+    role: 'CEO and Co-founder, Akudo',
+    slug: 'akudo-lor',
+  },
+]
