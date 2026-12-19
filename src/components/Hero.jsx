@@ -5,7 +5,7 @@ import { drawScene } from './heroScene'
 export default function Hero() {
   const root = useRef(null)
   const canvas = useRef(null)
-  const [passed, setPassed] = useState(false)
+  const [passed, setPassed] = useState(() => reduced())
 
   useEffect(() => {
     const cv = canvas.current
@@ -37,7 +37,6 @@ export default function Hero() {
             schedule()
           },
         })
-    if (still) setPassed(true)
 
     const mo = new MutationObserver(() => { C = themeColors(); draw() })
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
