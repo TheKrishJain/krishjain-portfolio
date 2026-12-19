@@ -3,7 +3,7 @@ import Lenis from 'lenis'
 import { gsap, ScrollTrigger, reduced } from './motion'
 import Nav from './components/Nav'
 import Hero from './components/Hero'
-import { Spec, Build, Inspection, Floor, Record, Certificates, Contact } from './components/Sections'
+import { Story, Work, Stage, Experience, Certificates, Contact } from './components/Sections'
 
 export default function App() {
   useEffect(() => {
@@ -35,22 +35,21 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#spec">Skip to content</a>
+      <a className="skip" href="#about">Skip to content</a>
       <Nav />
       <Hero />
       <main>
-        <Spec />
-        <Build />
-        <Inspection />
-        <Floor />
-        <Record />
+        <Story />
+        <Work />
+        <Stage />
+        <Experience />
         <Certificates />
         <Contact />
       </main>
       <footer className="footer">
         <div className="wrap">
-          <span>© 2026 Krish Jain. Drawn, built and checked in Mumbai.</span>
-          <a href="#top">Back to sheet 1</a>
+          <span>© 2026 Krish Jain, Mumbai</span>
+          <a href="#top">Back to top</a>
         </div>
       </footer>
     </>

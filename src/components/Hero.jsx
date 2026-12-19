@@ -1,82 +1,73 @@
-import { useEffect, useRef, useState } from 'react'
-import { ScrollTrigger, reduced, themeColors } from '../motion'
-import { drawScene } from './heroScene'
+import { useEffect, useRef } from 'react'
+import { gsap, reduced } from '../motion'
+import { roles } from '../content'
 
 export default function Hero() {
   const root = useRef(null)
-  const canvas = useRef(null)
-  const [passed, setPassed] = useState(() => reduced())
 
   useEffect(() => {
-    const cv = canvas.current
-    const ctx = cv.getContext('2d')
-    const still = reduced()
-    let w = 0, h = 0, raf = 0
-    let p = still ? 1 : 0
-    let C = themeColors()
+    const el = root.current
+    if (reduced()) return
 
-    const draw = () => drawScene(ctx, w, h, p, C)
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw() }) }
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      w = cv.clientWidth; h = cv.clientHeight
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      draw()
+    // Pointer parallax: the glow and the figure lean toward the cursor
+    const setX = gsap.quickTo(el, '--mx', { duration: 0.8, ease: 'power3' })
+    const setY = gsap.quickTo(el, '--my', { duration: 0.8, ease: 'power3' })
+    const onMove = (e) => {
+      setX((e.clientX / window.innerWidth - 0.5) * 2)
+      setY((e.clientY / window.innerHeight - 0.5) * 2)
     }
+    window.addEventListener('pointermove', onMove)
 
-    const st = still
-      ? null
-      : ScrollTrigger.create({
-          trigger: root.current,
-          start: 'top top',
-          end: 'bottom bottom',
-          onUpdate: (self) => {
-            p = self.progress
-            setPassed(p > 0.88)
-            schedule()
-          },
-        })
-
-    const mo = new MutationObserver(() => { C = themeColors(); draw() })
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    window.addEventListener('resize', resize)
-    resize()
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw)
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: { trigger: el, start: 'top top', end: 'bottom bottom', scrub: 0.9 },
+      })
+      // Act 1: the names pull apart, the camera pushes in
+      tl.to('.h-back', { xPercent: -22, scale: 1.1, duration: 0.55 }, 0)
+        .fromTo('.h-front', { xPercent: 45, opacity: 0 }, { xPercent: 0, opacity: 1, duration: 0.4 }, 0.02)
+        .to('.h-figure', { scale: 1.07, duration: 0.6 }, 0)
+        .to('.h-glow', { scale: 1.3, opacity: 1, duration: 0.6 }, 0)
+        .to('.h-intro', { opacity: 0, y: -40, duration: 0.15 }, 0.12)
+        .to('.h-back', { opacity: 0.12, duration: 0.08 }, 0.2)
+      // Act 2: opening credits roll
+      const items = gsap.utils.toArray('.h-roles li')
+      items.forEach((li, i) => {
+        const at = 0.24 + i * 0.1
+        tl.fromTo(li, { opacity: 0, y: 50, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.05 }, at)
+        tl.to(li, { opacity: 0, y: -50, filter: 'blur(8px)', duration: 0.04 }, at + 0.07)
+      })
+      // Act 3: everything recedes and the headline number lands
+      tl.to(['.h-figure', '.h-back', '.h-front'], { opacity: 0, scale: 0.88, duration: 0.12 }, 0.66)
+        .fromTo('.h-outro', { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.12 }, 0.7)
+        .to('.h-outro', { scale: 0.97, duration: 0.18 }, 0.82)
+    }, el)
 
     return () => {
-      st && st.kill()
-      mo.disconnect()
-      window.removeEventListener('resize', resize)
-      cancelAnimationFrame(raf)
+      window.removeEventListener('pointermove', onMove)
+      ctx.revert()
     }
   }, [])
 
   return (
     <header className="hero" id="top" ref={root}>
       <div className="hero-stage">
-        <canvas ref={canvas} aria-hidden="true" />
-        <div className="hero-copy">
-          <h1 className="display">
-            Krish
-            <span className="surname">Jain</span>
-          </h1>
-          <p className="hero-line">I build software, then I make sure it works.</p>
-          <p className="hero-sub">
-            Full-stack builder, QA and business analyst in Mumbai. Ranked in the top 0.28% of
-            Mumbai University’s B.Sc. IT finals.
-          </p>
+        <div className="h-glow" aria-hidden="true" />
+        <p className="h-back" aria-hidden="true">KRISH</p>
+        <img className="h-figure" src="/media/krish-cut.webp" alt="Krish Jain in a black suit, pointing at his name" width="279" height="798" fetchPriority="high" />
+        <p className="h-front" aria-hidden="true">JAIN</p>
+        <h1 style={{ position: 'absolute', left: '-9999px' }}>Krish Jain</h1>
+        <div className="h-intro">
+          <p className="line">I build software, then I make sure it works.</p>
+          <p className="sub">Full-stack builder, QA and business analyst in Mumbai.</p>
+          <span className="h-scroll" aria-hidden="true"><i />Scroll</span>
         </div>
-        <p className={`hero-verdict${passed ? ' on' : ''}`} aria-live="polite">
-          {passed ? 'Built, tested and ready to ship.' : ''}
-        </p>
-        <div className="hero-cue" aria-hidden="true"><i />Scroll to run the inspection</div>
-        <div className="titleblock hero-tb">
-          <div>Part</div><div>Krish Jain</div>
-          <div>Based in</div><div>Mumbai, India</div>
-          <div>Role</div><div>Junior full-stack builder, Round Hole Square Peg</div>
-          <div>Status</div>
-          <div className={`status${passed ? ' passed' : ''}`}>{passed ? 'Passed inspection' : 'Under inspection'}</div>
+        <ul className="h-roles" aria-label="What I do">
+          {roles.map((r) => <li key={r}>{r}</li>)}
+        </ul>
+        <div className="h-outro">
+          <p className="big">Top 0.28%</p>
+          <p>32nd of 11,238 students in Mumbai University’s B.Sc. IT finals. Here’s what I’ve done since.</p>
         </div>
       </div>
     </header>

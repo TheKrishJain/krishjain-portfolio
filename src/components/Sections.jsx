@@ -1,219 +1,171 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap, ScrollTrigger, reduced } from '../motion'
-import SheetHead from './SheetHead'
-import { spec, sonakshi, parts, inspection, floorShots, record, certificates, contact } from '../content'
+import { story, stats, sonakshi, work, stage, experience, education, certificates, contact } from '../content'
 
-/* Scrubs an SVG path drawn with pathLength=1 as the trigger scrolls through */
-function useDraw(ref, opts = {}) {
+/* ---------------- Story: words light up as you scroll ---------------- */
+export function Story() {
+  const ref = useRef(null)
+  const words = story.split(' ')
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const paths = el.querySelectorAll('[data-draw]')
-    if (reduced()) { paths.forEach((p) => (p.style.strokeDashoffset = 0)); opts.onProgress && opts.onProgress(1); return }
-    paths.forEach((p) => { p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1 })
+    const spans = ref.current.querySelectorAll('.w')
+    if (reduced()) { spans.forEach((s) => s.classList.add('on')); return }
     const st = ScrollTrigger.create({
-      trigger: el,
-      start: opts.start || 'top 75%',
-      end: opts.end || 'bottom 45%',
-      scrub: 0.6,
+      trigger: ref.current, start: 'top 75%', end: 'bottom 45%', scrub: true,
       onUpdate: (self) => {
-        paths.forEach((p) => (p.style.strokeDashoffset = 1 - self.progress))
-        opts.onProgress && opts.onProgress(self.progress)
+        const n = Math.round(self.progress * spans.length)
+        spans.forEach((s, i) => s.classList.toggle('on', i < n))
       },
     })
     return () => st.kill()
+  }, [])
+  return (
+    <section className="section story" id="about" aria-label="About">
+      <div className="wrap">
+        <p ref={ref} aria-label={story}>
+          {words.map((w, i) => <span className="w" key={i} aria-hidden="true">{w} </span>)}
+        </p>
+        <ul className="stats">
+          {stats.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/* ---------------- Sonakshi waveform ---------------- */
+function Wave({ onStep }) {
+  const cv = useRef(null)
+  useEffect(() => {
+    const canvas = cv.current
+    const ctx = canvas.getContext('2d')
+    const still = reduced()
+    let w = 0, h = 0, raf = 0, visible = false, scrollP = 0, t0 = performance.now()
+    const accent = () => getComputedStyle(document.documentElement)
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      w = canvas.clientWidth; h = canvas.clientHeight
+      canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    const draw = (now) => {
+      const s = accent()
+      const a = s.getPropertyValue('--glow-a').trim(), b = s.getPropertyValue('--glow-b').trim(), ink = s.getPropertyValue('--muted').trim()
+      ctx.clearRect(0, 0, w, h)
+      const n = Math.max(32, Math.floor(w / 9)), bw = w / n
+      const t = still ? 0 : (now - t0) / 1000
+      const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, a); g.addColorStop(1, b)
+      for (let i = 0; i < n; i++) {
+        const x = i / n
+        // The voice "speaks" across the width as you scroll through the card
+        const env = Math.exp(-Math.pow((x - scrollP) * 3.2, 2))
+        const v = 0.08 + env * (0.55 + 0.45 * Math.abs(Math.sin(i * 0.55 + t * 5) * Math.cos(i * 0.23 - t * 2.3)))
+        const bh = Math.max(3, v * h)
+        ctx.fillStyle = env > 0.25 ? g : ink
+        ctx.globalAlpha = env > 0.25 ? 1 : 0.35
+        const r = Math.min(bw * 0.3, 4)
+        ctx.beginPath(); ctx.roundRect(i * bw + bw * 0.2, (h - bh) / 2, bw * 0.6, bh, r); ctx.fill()
+      }
+      ctx.globalAlpha = 1
+    }
+    const loop = (now) => { draw(now); raf = visible && !still ? requestAnimationFrame(loop) : 0 }
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(loop) })
+    io.observe(canvas)
+    const st = ScrollTrigger.create({
+      trigger: canvas, start: 'top 85%', end: 'bottom 20%',
+      onUpdate: (self) => { scrollP = self.progress * 1.1 - 0.05; onStep(Math.floor(self.progress * 4.2) - 1); if (still) draw(0) },
+    })
+    resize(); draw(0)
+    window.addEventListener('resize', resize)
+    return () => { io.disconnect(); st.kill(); cancelAnimationFrame(raf); window.removeEventListener('resize', resize) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  return <canvas ref={cv} className="wave" aria-hidden="true" />
 }
 
-/* ---------------- Sheet 2: Specification ---------------- */
-export function Spec() {
-  const fig = useRef(null)
-  useDraw(fig, { start: 'top 85%', end: 'top 35%' })
-  return (
-    <section className="sheet" id="spec" aria-labelledby="spec-h">
-      <div className="wrap">
-        <SheetHead id="spec" note="Measured, not claimed" />
-        <figure className="spec-figure" ref={fig}>
-          <svg className="spec-dim" viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true">
-            <path data-draw pathLength="1" d="M2 22 H998" stroke="currentColor" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
-            <path data-draw pathLength="1" d="M2 4 V40 M998 4 V40" stroke="currentColor" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
-          </svg>
-          <p className="spec-number" aria-hidden="true">32<span className="of">/11,238</span></p>
-          <figcaption className="spec-caption" id="spec-h">
-            32nd of 11,238 students who sat Mumbai University’s B.Sc. IT finals in 2025. That is the top 0.28%,
-            with a CGPA of 9.87.
-          </figcaption>
-        </figure>
-        <table className="spec-table">
-          <caption className="sr-only" style={{ position: 'absolute', left: '-9999px' }}>Academic specification</caption>
-          <tbody>
-            {spec.map(([k, v]) => (
-              <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-
-/* ---------------- Sheet 3: Build ---------------- */
-function Flow() {
-  const ref = useRef(null)
-  const [lit, setLit] = useState(reduced() ? 99 : -1)
-  const n = sonakshi.steps.length
-  useDraw(ref, { start: 'top 70%', end: 'bottom 55%', onProgress: (t) => setLit(Math.floor(t * (n - 1) + 0.15)) })
-  const rowH = 78, boxW = 300, boxH = 50
-  const xs = sonakshi.steps.map((_, i) => (i % 2 ? 190 : 10))
-  const ys = sonakshi.steps.map((_, i) => 10 + i * rowH)
-  const wire = sonakshi.steps.map((_, i) => `${i ? 'L' : 'M'}${xs[i] + boxW / 2} ${ys[i] + boxH / 2}`).join(' ')
-  return (
-    <svg ref={ref} className="flow" viewBox={`0 0 500 ${10 + n * rowH}`} role="img" aria-label={`How Sonakshi works: ${sonakshi.steps.map((s) => s.label).join(', then ')}`}>
-      <path className="wire" d={wire} />
-      <path className="wire live" data-draw pathLength="1" d={wire} />
-      {sonakshi.steps.map((s, i) => (
-        <g key={s.label} className={`node${i <= lit ? ' on' : ''}`} transform={`translate(${xs[i]} ${ys[i]})`}>
-          <rect width={boxW} height={boxH} />
-          <text className="idx" x="14" y="30">{i + 1}</text>
-          <text x="40" y="31">{s.label}</text>
-        </g>
-      ))}
-    </svg>
-  )
-}
-
-export function Build() {
-  return (
-    <section className="sheet" id="build" aria-labelledby="build-h">
-      <div className="wrap">
-        <SheetHead id="build" note="Parts I have designed and built" />
-        <h2 className="sheet-title" id="build-h">Things I’ve built, from voice AI to quoting portals</h2>
-        <div className="feature">
-          <div>
-            <p className="feature-label">P-01, flagship part</p>
-            <h3>{sonakshi.name}</h3>
-            <p className="lede">{sonakshi.summary}</p>
-            <ul className="chips" aria-label="Built with">
-              {sonakshi.stack.map((t) => <li key={t}>{t}</li>)}
-            </ul>
-          </div>
-          <Flow />
-        </div>
-        <table className="bom">
-          <caption>Parts list</caption>
-          <thead>
-            <tr><th>No.</th><th>Part</th><th>What it does</th><th>Built with</th><th>Year</th><th>Status</th></tr>
-          </thead>
-          <tbody>
-            {parts.map((p) => (
-              <tr key={p.no}>
-                <td className="no">{p.no}</td>
-                <td className="part">{p.url ? <a href={p.url} target="_blank" rel="noreferrer">{p.name}</a> : p.name}</td>
-                <td>{p.does}</td>
-                <td className="muted">{p.stack}</td>
-                <td className="muted">{p.year}</td>
-                <td><span className={`status${p.status === 'Shipped' ? ' shipped' : ''}`}>{p.status}</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-
-/* ---------------- Sheet 4: Inspection ---------------- */
-export function Inspection() {
-  const list = useRef(null)
+/* ---------------- Work ---------------- */
+export function Work() {
+  const [step, setStep] = useState(-1)
+  const peek = useRef(null)
+  const [img, setImg] = useState('')
   useEffect(() => {
-    const items = list.current.querySelectorAll('li')
-    if (reduced()) { items.forEach((li) => li.classList.add('done')); return }
-    const sts = [...items].map((li) =>
-      ScrollTrigger.create({ trigger: li, start: 'top 62%', onEnter: () => li.classList.add('done'), onLeaveBack: () => li.classList.remove('done') }),
-    )
-    return () => sts.forEach((s) => s.kill())
+    if (reduced()) return
+    const el = peek.current
+    const x = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3' })
+    const y = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3' })
+    const move = (e) => { x(e.clientX + 24); y(e.clientY - 120) }
+    window.addEventListener('pointermove', move)
+    return () => window.removeEventListener('pointermove', move)
   }, [])
   return (
-    <section className="sheet inspect" id="inspection" aria-labelledby="inspect-h">
+    <section className="section" id="work" aria-labelledby="work-h">
       <div className="wrap">
-        <SheetHead id="inspection" note="Quality assurance at Round Hole Square Peg" />
-        <div className="inspect-grid">
-          <div className="inspect-figure">
-            <p className="big">100+</p>
-            <p className="big-note">defects found and fixed before an enterprise platform reached its users.</p>
+        <h2 className="section-title" id="work-h">Selected work</h2>
+        <article className="feature">
+          <div>
+            <p className="kicker">{sonakshi.kicker}</p>
+            <h3>{sonakshi.name}</h3>
+            <p className="lede">{sonakshi.summary}</p>
+            <ul className="chips" aria-label="Built with">{sonakshi.stack.map((t) => <li key={t}>{t}</li>)}</ul>
           </div>
           <div>
-            <h2 className="sheet-title" id="inspect-h">I break things before your users do</h2>
-            <p className="lede muted">{inspection.context}</p>
-            <ol className="checklist" ref={list}>
-              {inspection.checks.map((c) => (
-                <li key={c}>
-                  <svg viewBox="0 0 36 36" aria-hidden="true">
-                    <rect className="box" x="2" y="2" width="32" height="32" />
-                    <path className="tick" d="M9 19 L16 26 L28 10" />
-                  </svg>
-                  <span>{c}</span>
-                </li>
-              ))}
+            <Wave onStep={setStep} />
+            <ol className="steps" aria-label="How it works">
+              {sonakshi.steps.map((s, i) => <li key={s} className={i <= step || reduced() ? 'on' : ''}>{s}</li>)}
             </ol>
           </div>
-        </div>
+        </article>
+        <ul className="work">
+          {work.map((p) => {
+            const Tag = p.url ? 'a' : 'div'
+            return (
+              <li key={p.name} onPointerEnter={() => setImg(p.img)} onPointerLeave={() => setImg('')}>
+                <Tag className="row" {...(p.url ? { href: p.url, target: '_blank', rel: 'noreferrer' } : {})}>
+                  <span className="name">{p.name}</span>
+                  <span className="does">{p.does}</span>
+                  <span className="stack">{p.stack}</span>
+                  <span className="year">{p.year}</span>
+                </Tag>
+              </li>
+            )
+          })}
+        </ul>
+        <div className={`peek${img ? ' on' : ''}`} ref={peek} aria-hidden="true">{img && <img src={img} alt="" />}</div>
       </div>
     </section>
   )
 }
 
-/* ---------------- Sheet 5: On the floor ---------------- */
-export function Floor() {
+/* ---------------- On stage: pinned film strip ---------------- */
+export function Stage() {
   const root = useRef(null)
-  const reel = useRef(null)
+  const strip = useRef(null)
   useEffect(() => {
     if (reduced()) return
     const mm = gsap.matchMedia()
     mm.add('(min-width: 761px)', () => {
-      const r = reel.current
+      const r = strip.current
       const dist = () => r.scrollWidth - window.innerWidth
       const tween = gsap.to(r, {
-        x: () => -dist(),
-        ease: 'none',
-        scrollTrigger: { trigger: root.current, start: 'top top', end: () => '+=' + dist(), pin: '.floor-pin', scrub: 0.8, invalidateOnRefresh: true },
+        x: () => -dist(), ease: 'none',
+        scrollTrigger: { trigger: root.current, start: 'top top', end: () => '+=' + dist(), pin: '.stage-pin', scrub: 0.8, invalidateOnRefresh: true },
       })
-      r.querySelectorAll('.shot img').forEach((img) => {
-        gsap.fromTo(img, { scale: 1.18, xPercent: -4 }, {
-          scale: 1, xPercent: 4, ease: 'none',
-          scrollTrigger: { trigger: img, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true },
-        })
+      r.querySelectorAll('.shot').forEach((shot) => {
+        gsap.fromTo(shot, { rotate: 2.5, scale: 0.92 }, { rotate: -2.5, scale: 1, ease: 'none', scrollTrigger: { trigger: shot, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } })
+        gsap.fromTo(shot.querySelector('img'), { scale: 1.2, xPercent: -5 }, { scale: 1.02, xPercent: 5, ease: 'none', scrollTrigger: { trigger: shot, containerAnimation: tween, start: 'left right', end: 'right left', scrub: true } })
       })
     })
     return () => mm.revert()
   }, [])
   return (
-    <section className="floor" id="floor" ref={root} aria-labelledby="floor-h">
-      <div className="floor-pin">
-        <div className="floor-intro">
-          <SheetHead id="floor" note="8th Manufacturing Leaders’ India Summit and Awards, 2026" />
-          <h2 className="sheet-title" id="floor-h" style={{ maxWidth: '18ch' }}>Out where the factories are</h2>
+    <section className="stage" id="stage" ref={root} aria-labelledby="stage-h">
+      <div className="stage-pin">
+        <div className="stage-head">
+          <h2 className="section-title" id="stage-h">On stage</h2>
+          <p><strong style={{ color: 'var(--ink)' }}>{stage.title}.</strong> {stage.text}</p>
         </div>
-        <div className="reel" ref={reel}>
-          <p className="floor-note">
-            Round Hole Square Peg was the association partner. I represented the team, spoke with 10+ manufacturing
-            leaders about their operational bottlenecks, and turned those conversations into a lead pipeline for
-            founder-led solution meetings.
-          </p>
-          {floorShots.map((f, i) => (
-            <figure className="frame" key={f.src}>
-              <div className="shot">
-                <img
-                  src={`/media/${f.src}-1600.webp`}
-                  srcSet={`/media/${f.src}-800.webp 800w, /media/${f.src}-1600.webp 1600w`}
-                  sizes="(max-width: 760px) 100vw, 68vw"
-                  alt={f.alt}
-                  loading={i < 2 ? 'eager' : 'lazy'}
-                  width="1600" height="1200"
-                />
-              </div>
-              <figcaption><span>Frame {i + 1} of {floorShots.length}</span><span>{f.caption}</span></figcaption>
+        <div className="strip" ref={strip}>
+          {stage.shots.map((s, i) => (
+            <figure className="shot" key={s.src}>
+              <img src={`/media/${s.src}-1600.webp`} srcSet={`/media/${s.src}-800.webp 800w, /media/${s.src}-1600.webp 1600w`} sizes="(max-width: 760px) 100vw, 62vw" alt={s.alt} loading={i < 2 ? 'eager' : 'lazy'} width="1600" height="1200" />
             </figure>
           ))}
         </div>
@@ -222,68 +174,54 @@ export function Floor() {
   )
 }
 
-/* ---------------- Sheet 6: Track record ---------------- */
-export function Record() {
+/* ---------------- Experience ---------------- */
+export function Experience() {
   return (
-    <section className="sheet" id="record" aria-labelledby="record-h">
+    <section className="section" id="experience" aria-labelledby="xp-h">
       <div className="wrap">
-        <SheetHead id="record" note="Before Round Hole Square Peg" />
-        <h2 className="sheet-title" id="record-h">I’ve been shipping since 2021</h2>
-        <ol className="log">
-          {record.map((r) => (
-            <li key={r.org}>
-              <div className="years">{r.years}</div>
-              <div>
-                <h3>{r.org}</h3>
-                <p className="role">{r.role}</p>
-                <ul>{r.points.map((p) => <li key={p}>{p}</li>)}</ul>
-              </div>
-              <div>
-                <div className="figure">{r.figure}</div>
-                <div className="figure-note">{r.figureNote}</div>
-              </div>
+        <h2 className="section-title" id="xp-h">Where I’ve worked</h2>
+        <ol className="xp">
+          {experience.map((x) => (
+            <li key={x.org}>
+              <div className="years">{x.years}</div>
+              <div><h3>{x.org}</h3><p className="role">{x.role}</p></div>
+              <ul>{x.points.map((p) => <li key={p}>{p}</li>)}</ul>
             </li>
           ))}
         </ol>
+        <table className="edu">
+          <caption style={{ position: 'absolute', left: '-9999px' }}>Education and certifications</caption>
+          <tbody>{education.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
+        </table>
       </div>
     </section>
   )
 }
 
-/* ---------------- Sheet 7: Certificates ---------------- */
+/* ---------------- Certificates ---------------- */
 export function Certificates() {
   const dlg = useRef(null)
   const [open, setOpen] = useState(null)
-  const show = (c) => { setOpen(c); dlg.current.showModal() }
   return (
-    <section className="sheet" id="certificates" aria-labelledby="certs-h">
+    <section className="section" id="certificates" aria-labelledby="certs-h">
       <div className="wrap">
-        <SheetHead id="certificates" note="Select any document to read it in full" />
-        <h2 className="sheet-title" id="certs-h">The paperwork behind the numbers</h2>
-        {certificates.map((g) => (
-          <div className="cert-group" key={g.group}>
-            <h3>{g.group}</h3>
-            <ul className="certs">
-              {g.items.map((c) => (
-                <li key={c.slug}>
-                  <button className={`cert${c.tall ? ' tall' : ''}`} onClick={() => show(c)} aria-label={`Open ${c.title}: ${c.note}`}>
-                    <span className="paper"><img src={`/media/certs/${c.slug}-480.webp`} alt="" loading="lazy" /></span>
-                    <span className="t">{c.title}</span>
-                    <span className="n">{c.note}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <h2 className="section-title" id="certs-h">Receipts</h2>
+        <ul className="certs">
+          {certificates.map((c) => (
+            <li key={c.slug}>
+              <button className={`cert${c.tall ? ' tall' : ''}`} onClick={() => { setOpen(c); dlg.current.showModal() }} aria-label={`Open ${c.title}: ${c.note}`}>
+                <span className="paper"><img src={`/media/certs/${c.slug}-480.webp`} alt="" loading="lazy" /></span>
+                <span className="t">{c.title}</span>
+                <span className="n">{c.note}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
         <dialog className="viewer" ref={dlg} onClick={(e) => e.target === dlg.current && dlg.current.close()} onClose={() => setOpen(null)}>
           {open && (
             <>
               <img src={`/media/certs/${open.slug}-1600.webp`} alt={`${open.title}: ${open.note}`} />
-              <div className="viewer-bar">
-                <span>{open.title}: {open.note}</span>
-                <button onClick={() => dlg.current.close()} autoFocus>Close</button>
-              </div>
+              <div className="viewer-bar"><span>{open.title}: {open.note}</span><button onClick={() => dlg.current.close()} autoFocus>Close</button></div>
             </>
           )}
         </dialog>
@@ -292,36 +230,22 @@ export function Certificates() {
   )
 }
 
-/* ---------------- Sheet 8: Sign-off ---------------- */
+/* ---------------- Contact ---------------- */
 export function Contact() {
   return (
-    <section className="sheet" id="contact" aria-labelledby="contact-h">
+    <section className="section contact" id="contact" aria-labelledby="contact-h">
+      <div className="glow" aria-hidden="true" />
       <div className="wrap">
-        <SheetHead id="contact" note="Open to full-time roles" />
-        <div className="signoff">
-          <div>
-            <h2 id="contact-h">Need someone who builds it and checks it?</h2>
-            <p className="lede">
-              I’m looking for roles across software engineering, QA, business analysis and AI products. The quickest way
-              to reach me is email.
-            </p>
-            <div className="actions">
-              <a className="btn primary" href={`mailto:${contact.email}`}>Email Krish</a>
-              <a className="btn" href={contact.resume} download>Download resume</a>
-              <a className="btn" href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-              <a className="btn" href={contact.github} target="_blank" rel="noreferrer">GitHub</a>
-            </div>
-            <div className="titleblock contact-tb">
-              <div>Email</div><div><a href={`mailto:${contact.email}`}>{contact.email}</a></div>
-              <div>Phone</div><div><a href={contact.phoneHref}>{contact.phone}</a></div>
-              <div>Based in</div><div>Mumbai, India</div>
-              <div>Approved by</div><div>Krish Jain</div>
-            </div>
-          </div>
-          <figure className="signoff-photo" style={{ margin: 0 }}>
-            <img src="/media/booth-1600.webp" srcSet="/media/booth-800.webp 800w, /media/booth-1600.webp 960w" sizes="(max-width: 860px) 24rem, 40vw" alt="Krish seated in a wooden meeting booth, ready for a conversation" loading="lazy" width="960" height="1280" />
-          </figure>
+        <div className="avatar"><img src="/media/head-cut.webp" alt="Portrait of Krish Jain" width="413" height="507" loading="lazy" /></div>
+        <h2 id="contact-h">Let’s build something</h2>
+        <p className="lede">I’m open to full-time roles in software engineering, QA, business analysis and AI products.</p>
+        <div className="actions">
+          <a className="pill solid" href={`mailto:${contact.email}`}>Email me</a>
+          <a className="pill" href={contact.resume} download>Download resume</a>
+          <a className="pill" href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+          <a className="pill" href={contact.github} target="_blank" rel="noreferrer">GitHub</a>
         </div>
+        <p className="direct"><a href={`mailto:${contact.email}`}>{contact.email}</a> &nbsp;/&nbsp; <a href={contact.phoneHref}>{contact.phone}</a></p>
       </div>
     </section>
   )

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import { contact } from '../content'
 
 const links = [
-  ['build', 'Build'],
-  ['inspection', 'Inspection'],
-  ['floor', 'On the floor'],
-  ['record', 'Track record'],
-  ['certificates', 'Certificates'],
+  ['about', 'About'],
+  ['work', 'Work'],
+  ['stage', 'On stage'],
+  ['experience', 'Experience'],
+  ['certificates', 'Receipts'],
   ['contact', 'Contact'],
 ]
 
@@ -18,7 +18,7 @@ export default function Nav() {
     document.documentElement.setAttribute('data-theme', theme)
     try { localStorage.setItem('kj-theme', theme) } catch { /* storage unavailable */ }
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'day' ? '#E8ECF0' : '#0F1B2D')
+    if (meta) meta.setAttribute('content', theme === 'day' ? '#F2EEF9' : '#08060F')
   }, [theme])
 
   useEffect(() => {
@@ -33,18 +33,21 @@ export default function Nav() {
   const next = theme === 'night' ? 'day' : 'night'
   return (
     <nav className="nav" aria-label="Main">
-      <a className="nav-mark" href="#top">Krish Jain<span>.</span></a>
+      <a className="nav-mark" href="#top">KRISH JAIN</a>
       <ul className="nav-links">
         {links.map(([id, label]) => (
           <li key={id}><a href={`#${id}`} aria-current={active === id ? 'true' : undefined}>{label}</a></li>
         ))}
       </ul>
       <div className="nav-actions">
-        <button className="shift" onClick={() => setTheme(next)} aria-label={`Switch to ${next} shift`}>
-          <span className="shift-dot" aria-hidden="true" />
-          {theme === 'night' ? 'Night shift' : 'Day shift'}
+        <button className="icon-btn" onClick={() => setTheme(next)} aria-label={next === 'day' ? 'Switch to light mode' : 'Switch to dark mode'}>
+          {theme === 'night' ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" /></svg>
+          )}
         </button>
-        <a className="btn small primary" href={contact.resume} download>Resume</a>
+        <a className="pill small solid" href={contact.resume} download>Resume</a>
       </div>
     </nav>
   )
